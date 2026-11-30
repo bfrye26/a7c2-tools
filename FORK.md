@@ -52,7 +52,8 @@ Use these terms consistently when reviewing or extending the English copy:
 
 ## Testing the English UI
 
-Run from source with Python 3.11:
+Install the Windows release from the [Releases](https://github.com/bfrye26/a7c2-tools/releases)
+page, or run from source with Python 3.11:
 
 ```powershell
 py -3.11 -m venv .venv
