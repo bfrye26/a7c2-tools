@@ -39,11 +39,12 @@ def reset_language():
     _language = None
 
 
-def set_language(value, persist=False):
+def set_language(value, persist=False, apply=True):
     global _language
     if value not in LANGUAGES:
         raise ValueError('Unsupported language: ' + repr(value))
-    _language = value
+    if apply:
+        _language = value
     if persist:
         from .paths import data_root, load_settings, write_json
         settings = load_settings()

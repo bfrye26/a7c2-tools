@@ -30,6 +30,57 @@ one launch.
   `recovery.py`, and the internal `src/fl23` / `src/looks` messages) are still
   Chinese. Their messages can appear in the run log.
 
+## Terminology
+
+Use these terms consistently when reviewing or extending the English copy:
+
+| Chinese | English |
+| --- | --- |
+| 外观 / 滤镜 | look |
+| 槽位 | slot |
+| 首次授信 | First Trust |
+| 刷前配置 | pre-flash settings |
+| 卡刷 | card update / update from the SD card |
+| 断电重开 | power-cycle |
+| 更新器版本资料 | updater version metadata |
+| 机身公钥 | camera body public key |
+| 机内 API | in-camera API |
+| 一键恢复 | Recovery |
+| 竖屏显示 | Vertical Display |
+| 快门音效 | shutter sound |
+| 索尼云创 | Sony Imaging Cloud |
+
+## Testing the English UI
+
+Run from source with Python 3.11:
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -r desktop-requirements.txt
+.venv\Scripts\python desktop.py
+```
+
+Useful checks before a translation release:
+
+1. The startup risk notice is English, and the full-text link opens
+   `docs/en/notices.md`.
+2. The sidebar **Language** selector saves the choice; restarting in
+   **简体中文** restores the original interface and switching back works.
+3. Walk all eight sidebar pages at the default size and at the minimum
+   960×730 window. Driver and looks buttons wrap; sound cards stack; no text is
+   clipped.
+4. Open the Zadig, LUT-format, shutter-sound, compiler, plug-in and icon-editor
+   dialogs.
+5. Start each write scope and check the confirmation's title, target, firmware
+   label, charge warning and connection wording before cancelling.
+6. Check the driver-failure hint and an unknown-write error. Wording must tell
+   the user to stop and export diagnostics, not to retry blindly.
+7. Run `python -m pytest dev/desktop/test_i18n.py -q`.
+
+No camera is needed for the copy review. Camera writes remain at the user's
+risk under the upstream warnings; do not test them on equipment you cannot
+afford to lose.
+
 ## Maintaining translations
 
 - Chinese source strings are the keys. English values live in

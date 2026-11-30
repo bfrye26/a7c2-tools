@@ -150,6 +150,7 @@ class Window(W.QMainWindow):
         self.description.setText(tr('电脑端制作与编辑\nSSH / USB 更新 · ') + VERSION)
         self.select_page('install')
         self.polish_pages()
+        self.layout_sound_columns()
         footer = W.QFrame()
         footer.setObjectName('footer')
         activity = W.QVBoxLayout(footer)
@@ -233,13 +234,30 @@ class Window(W.QMainWindow):
     def select_page(self,key):
         self.nav.setCurrentItem(self.nav_items[key])
 
+    def layout_sound_columns(self):
+        """Stack the two sound cards when English labels no longer fit side by side."""
+        columns=getattr(self,'sound_columns',None)
+        if columns is None:return
+        narrow=self.width()<1080
+        direction=W.QBoxLayout.TopToBottom if narrow else W.QBoxLayout.LeftToRight
+        if columns.direction()==direction:return
+        columns.setDirection(direction)
+        for index in range(columns.count()):columns.setStretch(index,0 if narrow else 1)
+
+    def resizeEvent(self,event):
+        super().resizeEvent(event)
+        self.layout_sound_columns()
+
     def change_language(self):
         value=self.language.currentData()
-        if value==language():return
-        set_language(value,persist=True)
-        W.QMessageBox.information(self,'Language / 界面语言',
-            'Language changed. Close and reopen A7C2 Tools to apply.\n'
-            '语言已更改，请关闭并重新打开本程序。')
+        if value==getattr(self,'_language_choice',language()):return
+        self._language_choice=value
+        # Keep the current window consistent; the saved choice applies on restart.
+        set_language(value,persist=True,apply=False)
+        if value!=language():
+            W.QMessageBox.information(self,'Language / 界面语言',
+                'Language changed. Close and reopen A7C2 Tools to apply.\n'
+                '语言已更改，请关闭并重新打开本程序。')
 
     def show_page(self,key):
         self.install_guide.mount(key=='install')
@@ -384,6 +402,14 @@ class Window(W.QMainWindow):
         if path:
             field.setText(path)
 
+    def flow(self, layout):
+        from .widgets import FlowLayout
+        holder=W.QWidget()
+        holder.setSizePolicy(W.QSizePolicy.Preferred,W.QSizePolicy.Minimum)
+        flow=FlowLayout(holder)
+        layout.addWidget(holder)
+        return flow
+
     def button(self, layout, text, action, arguments=lambda: {}, *, primary=False):
         button = W.QPushButton(text)
         button.setObjectName('action_' + action)
@@ -414,8 +440,7 @@ class Window(W.QMainWindow):
         if sys.platform == 'win32':
             # Manual Zadig installation sits beside the automatic one: many
             # computers where the automatic install fails succeed with it.
-            drivers = W.QHBoxLayout()
-            layout.addLayout(drivers)
+            drivers = self.flow(layout)
             self.button(drivers, tr('准备两阶段驱动并测试连接（自动）'), 'usb_prepare', primary=True)
             zadig = W.QPushButton(tr('用 Zadig 手动安装驱动（自动失败时）'))
             zadig.setObjectName('zadig_guide')
@@ -795,7 +820,7 @@ class Window(W.QMainWindow):
         self.look_button=W.QPushButton(tr('添加操作项后继续'));self.look_button.setProperty('primary',True)
         self.look_button.setObjectName('action_direct_looks_import');self.look_button.clicked.connect(self.launch_look_changes)
         layout.addWidget(self.look_button);self.buttons.append(self.look_button)
-        tools=W.QHBoxLayout();layout.addLayout(tools)
+        tools=self.flow(layout)
         library_title=tr('打开内置六款 A7Look') if sys.platform=='win32' else tr('打开内置 DCP／A7Look 配对库')
         for title,callback in [(library_title,self.open_profile_library),(tr('从 DCP／LUT 生成 A7Look＋DCP…'),self.compiler_dialog),(tr('安装 LrC 自动识别插件…'),self.plugin_dialog)]:
             button=W.QPushButton(title);button.clicked.connect(callback);tools.addWidget(button);self.buttons.append(button)
@@ -917,7 +942,7 @@ class Window(W.QMainWindow):
     def sound_page(self):
         layout = self.page(tr('快门音效'), tr('在电脑导入、试听和调整音量，再通过 SSH 或 USB 应用到相机。'))
         self.sound_transport=self.transport_controls(layout,'sound')
-        outer=layout;columns=W.QHBoxLayout();columns.setSpacing(14);outer.addLayout(columns)
+        outer=layout;columns=W.QHBoxLayout();columns.setSpacing(14);outer.addLayout(columns);self.sound_columns=columns
         prepare=self.card(columns,tr('1 · 在电脑准备声音'),stretch=1);apply=self.card(columns,tr('2 · 应用自定义声音'),stretch=1)
         for column in (prepare,apply):column.setProperty('fill',True);column.setSpacing(12)
         layout=prepare
@@ -1304,7 +1329,9 @@ class Window(W.QMainWindow):
         waiting=success and reloadguide.required(action,result)
         sound_notice=reloadguide.sound_notice(action,result)if success else None
         message=result.get('message')or(tr('读写已结束，请按弹窗重开相机。')if waiting else tr('操作完成。'))
-        if not success:message=tr('操作停止：')+status.get('error',tr('进程异常退出，退出码 ')+str(code))+tr('。请导出诊断包。')
+        if not success:
+            error=str(status.get('error')or tr('进程异常退出，退出码 ')+str(code)).rstrip('。.')
+            message=tr('操作停止：')+error+tr('。请导出诊断包。')
         if not success and sys.platform=='win32'and self.driver_step_failed(action)and status.get('error_type')!='ServiceExitUnconfirmed':message+=tr(DRIVER_HINT)
         if sound_notice:message=sound_notice['status']
         if success and action in ('firmware_build','firmware_factory_build')and result.get('signed'):
