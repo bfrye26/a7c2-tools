@@ -1,4 +1,5 @@
 """Use the installed camera API through one normal USB service session."""
+from .i18n import tr
 import json
 from pathlib import Path
 import shlex
@@ -38,10 +39,10 @@ class Connection:
         self.camera.link.jiritsu(16,b'\0\xff\0'+data)
 
     def _collect(self,raw):
-        if len(raw)!=8:raise RuntimeError('USB API 结果尚未完整保存；不会重发。')
+        if len(raw)!=8:raise RuntimeError(tr('USB API 结果尚未完整保存；不会重发。'))
         code=struct.unpack('<q',raw)[0]
         output=self._read('a7c2.api.stdout',True)
-        if output is None:raise RuntimeError('机内 API 未启动；请使用含机内 API 的 3.10 固件。')
+        if output is None:raise RuntimeError(tr('机内 API 未启动；请使用含机内 API 的 3.10 固件。'))
         response=json.loads(output.decode('utf-8'))
         if not isinstance(response,dict) or code not in (0,256) or (code and response.get('state')!='failed'):
             raise RuntimeError('Camera API result is incomplete; preserve logs')
@@ -68,10 +69,10 @@ class Connection:
         if old is not None:
             previous=self._collect(old)
             if arguments[0] not in ('info','task'):
-                raise RuntimeError('已收取上次相机 API 结果；本次没有重复写入，请重新选择操作。')
+                raise RuntimeError(tr('已收取上次相机 API 结果；本次没有重复写入，请重新选择操作。'))
         for name in NAMES:
             if self._read(name,True) is not None:
-                raise RuntimeError('上次 USB API 结果尚未处理；保留现场，不重复写入。')
+                raise RuntimeError(tr('上次 USB API 结果尚未处理；保留现场，不重复写入。'))
         if self.camera.read('/etc/ld.so.preload',True):raise ValueError('Existing camera loader needs review')
         try:
             self._write('a7c2.api.request',request)
@@ -81,7 +82,7 @@ class Connection:
             while True:
                 raw=self._read('a7c2.api.result',True)
                 if raw is not None and len(raw)==8:break
-                if time.monotonic()>=deadline:raise TimeoutError('相机 API 结果待确认；没有重发或结束任务。')
+                if time.monotonic()>=deadline:raise TimeoutError(tr('相机 API 结果待确认；没有重发或结束任务。'))
                 time.sleep(.15)
             return self._collect(raw)
         except BaseException:

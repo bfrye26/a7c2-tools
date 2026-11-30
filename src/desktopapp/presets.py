@@ -3,6 +3,7 @@
 The actual A7Look/DCP assets are distribution attachments, not MIT source.
 No fitting or downloading occurs during installation.
 """
+from .i18n import tr
 import copy
 import sys
 from pathlib import Path
@@ -72,11 +73,11 @@ def resolve(options):
     for row in catalog():
         slot, name, path = row['slot'], row['name'], Path(row['path'])
         if not path.is_file():
-            raise ValueError('内置六款外观文件缺失，请使用完整工具包；尚未连接相机：' + str(path))
+            raise ValueError(tr('内置六款外观文件缺失，请使用完整工具包；尚未连接相机：') + str(path))
         doc = lookfile.read(path)
         lookfile.writer_document(doc)
         if doc['name'] != name or not (doc.get('native_photo')or doc.get('edit_native')):
-            raise ValueError('内置外观名称／照片阶段不符：' + str(path))
+            raise ValueError(tr('内置外观名称／照片阶段不符：') + str(path))
         rows.append(dict(slot=slot, path=str(path), name=name))
     options['looks'] = rows
     return options

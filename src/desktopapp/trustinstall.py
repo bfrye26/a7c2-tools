@@ -3,6 +3,7 @@
 The host builds a small in-place updater change from this body's read-only dump.
 The camera only executes bounded partition reads/byte comparisons/writes.
 """
+from .i18n import tr
 from contextlib import contextmanager
 import json,os,uuid
 from pathlib import Path
@@ -14,17 +15,17 @@ STATE='trust-install.private.json'
 
 
 def validate_request(action,args):
-    if not str(args.get('workspace') or '').strip():raise ValueError('请选择新的安装记录目录')
-    if Path(args['workspace']).exists():raise ValueError('安装记录目录已存在，请使用新的目录并保留原始记录')
+    if not str(args.get('workspace') or '').strip():raise ValueError(tr('请选择新的安装记录目录'))
+    if Path(args['workspace']).exists():raise ValueError(tr('安装记录目录已存在，请使用新的目录并保留原始记录'))
     if action=='firmware_trust_install':return
-    if not str(args.get('source_workspace') or '').strip():raise ValueError('请先选择首次安装备份记录')
+    if not str(args.get('source_workspace') or '').strip():raise ValueError(tr('请先选择首次安装备份记录'))
     source=Path(args['source_workspace'])
     state=json.loads((source/STATE).read_text(encoding='utf-8'))
-    if state.get('schema')!='a7c2-first-trust/1':raise ValueError('不是机身公钥安装记录')
+    if state.get('schema')!='a7c2-first-trust/1':raise ValueError(tr('不是机身公钥安装记录'))
     if action=='firmware_trust_verify':
-        if state.get('phase')!='AWAITING_RELOAD':raise ValueError('此记录没有等待重开核对的安装或恢复')
+        if state.get('phase')!='AWAITING_RELOAD':raise ValueError(tr('此记录没有等待重开核对的安装或恢复'))
     elif state.get('mode')!='trust_install' or not state.get('backup_verified'):
-        raise ValueError('请选择首次安装时保存的原始备份记录')
+        raise ValueError(tr('请选择首次安装时保存的原始备份记录'))
 
 
 def durable(path,data):
@@ -66,24 +67,24 @@ class UsbPartition:
         chunk=camera.temp_read('a7c2.trust.chunk',True)
         if stage is None and result is None and chunk is None:return
         if camera.temp_read('libJit.so',True) is not None or stage is None or result is None:
-            raise ValueError('上次公钥安装尚无完整结束结果；请保留记录，先断电重开再从原始备份恢复')
+            raise ValueError(tr('上次公钥安装尚无完整结束结果；请保留记录，先断电重开再从原始备份恢复'))
         matches=[p for p in (job.restore_source/'workers').glob('*/trust.so') if p.read_bytes()==stage]
         if len(matches)!=1 or len(result)!=trustworker.REPORT.size:
-            raise ValueError('上次安装的临时文件无法与原始事务核对，请保留记录')
+            raise ValueError(tr('上次安装的临时文件无法与原始事务核对，请保留记录'))
         config=(matches[0].parent/'trust.private.h').read_text(encoding='ascii')
         values={name:int(config.split('#define '+name+' ',1)[1].split('UL',1)[0].splitlines()[0])
             for name in ('TRUST_MODE','TRUST_OFFSET','TRUST_COUNT')}
         row=trustworker.REPORT.unpack(result)
         if row[:3]!=(b'A7TRST01',1,values['TRUST_MODE']) or row[5:7]!=(values['TRUST_OFFSET'],values['TRUST_COUNT']):
-            raise ValueError('上次安装的临时结果与执行范围不同，请保留记录')
+            raise ValueError(tr('上次安装的临时结果与执行范围不同，请保留记录'))
         if chunk is not None and (row[2]!=0 or len(chunk)!=row[6]):
-            raise ValueError('上次安装的临时读取文件不完整，请保留记录并断电重开')
+            raise ValueError(tr('上次安装的临时读取文件不完整，请保留记录并断电重开'))
         for name,data in (('a7c2.trust.staged.so',stage),('a7c2.trust.chunk',chunk),('a7c2.trust.result',result)):
             if data is None:continue
             job.raw('prior-'+name,data)
-            if camera.temp_read(name,True)!=data:raise ValueError('上次安装的临时文件仍在变化，请断电重开')
+            if camera.temp_read(name,True)!=data:raise ValueError(tr('上次安装的临时文件仍在变化，请断电重开'))
             camera.temp_remove(name)
-            if camera.temp_read(name,True) is not None:raise ValueError('上次安装的临时文件清理未完成')
+            if camera.temp_read(name,True) is not None:raise ValueError(tr('上次安装的临时文件清理未完成'))
         job.record('prior_trust_operation_preserved_no_replay',mode=row[2],phase=row[3],writes=row[4],
             offset=row[5],count=row[6],completed=row[8],status=row[9])
 
@@ -125,7 +126,7 @@ class Installer:
 
     def save(self,phase,**values):
         self.state.update(phase=phase,**values);write_json(self.state_path,self.state)
-        print('公钥安装：'+phase,flush=True)
+        print(tr('公钥安装：')+phase,flush=True)
 
     def raw(self,name,data):
         folder=self.root/'evidence';folder.mkdir(exist_ok=True)
@@ -140,7 +141,7 @@ class Installer:
             chunk=self.backend.read(self,at,count)
             if len(chunk)!=count:raise ValueError('Updater partition backup is incomplete')
             data.extend(chunk)
-            print('更新器读回 %d / 24'%(index+1),flush=True)
+            print(tr('更新器读回 %d / 24')%(index+1),flush=True)
         return bytes(data)
 
     def run(self,*,source=None):
@@ -152,8 +153,8 @@ class Installer:
             if source:
                 source=Path(source).resolve();backup_state=json.loads((source/STATE).read_text(encoding='utf-8'))
                 if backup_state.get('schema')!='a7c2-first-trust/1' or not backup_state.get('backup_verified'):
-                    raise ValueError('请选择本机首次授信时保存的完整备份记录')
-                if backup_state.get('mode')!='trust_install':raise ValueError('请选择原始的首次授信记录，而不是恢复或核对记录')
+                    raise ValueError(tr('请选择本机首次授信时保存的完整备份记录'))
+                if backup_state.get('mode')!='trust_install':raise ValueError(tr('请选择原始的首次授信记录，而不是恢复或核对记录'))
                 original=(source/'original-updater.private.img').read_bytes()
                 if original!=(source/'original-updater-copy.private.img').read_bytes():raise ValueError('Original updater backup copies differ')
                 old_candidate=(source/'candidate-updater.private.img').read_bytes()
@@ -180,8 +181,8 @@ class Installer:
                 target,comparison=updaterimage.restore_plan(original,old_candidate,captured)
                 self.save('BUILDING',restore_comparison=comparison)
                 if comparison['outside_sectors']:
-                    raise ValueError('当前更新器在首次授信记录范围之外发生变化：首个差异 %s，共 %d 个扇区。'
-                        '本次尚未写入更新器；请保留原始授信记录和本次失败记录，导出诊断包，不要反复恢复。'
+                    raise ValueError(tr('当前更新器在首次授信记录范围之外发生变化：首个差异 %s，共 %d 个扇区。'
+                        '本次尚未写入更新器；请保留原始授信记录和本次失败记录，导出诊断包，不要反复恢复。')
                         %(comparison['first_outside_difference'],comparison['outside_sectors']))
                 image_report=dict(original_trust_restore=True,source_workspace=str(source),
                     preserved_fat_times=comparison['preserved_fat_times'])
@@ -201,7 +202,7 @@ class Installer:
                     self.record('partition_write_intent',index=index,offset=at,bytes=len(before))
                     self.backend.write(self,index,at,before,after)
                     self.record('partition_window_readback_verified',index=index)
-                    print('更新器写入与核对 %d / %d'%(index+1,len(rows)),flush=True)
+                    print(tr('更新器写入与核对 %d / %d')%(index+1,len(rows)),flush=True)
                 if self.read_partition()!=target:raise ValueError('Complete updater partition readback differs')
             self.save('AWAITING_RELOAD',partition_readback_verified=True,reload_required=True,
                 physical_tested=self.backend.camera_io,public_key_installed=not bool(source),
@@ -216,14 +217,14 @@ class Installer:
         try:
             previous=Path(source).resolve();state=json.loads((previous/STATE).read_text(encoding='utf-8'))
             if state.get('schema')!='a7c2-first-trust/1' or state.get('phase')!='AWAITING_RELOAD':
-                raise ValueError('先完成公钥安装或原厂信任恢复，再断电重开核对')
+                raise ValueError(tr('先完成公钥安装或原厂信任恢复，再断电重开核对'))
             self.save('READING_VERIFY',mode=state['mode'],source_workspace=str(previous),identity=state['identity'])
             self.backend.prepare(self)
             with self.backend.session(self,state['identity']):
-                if self.backend.boot_id==state['source_boot_id']:raise ValueError('尚未观察到新的启动，请先按步骤断电重开')
+                if self.backend.boot_id==state['source_boot_id']:raise ValueError(tr('尚未观察到新的启动，请先按步骤断电重开'))
                 expected=Path(state['verify_image']).read_bytes()
                 _,comparison=updaterimage.restore_plan(expected,expected,self.read_partition())
-                if comparison['outside_sectors']:raise ValueError('重开后的更新器与安装目标不同，请保留记录')
+                if comparison['outside_sectors']:raise ValueError(tr('重开后的更新器与安装目标不同，请保留记录'))
             self.save('LOADED',partition_readback_verified=True,new_boot_observed=True,
                 physical_tested=self.backend.camera_io,updater_boot_verified=False,reload_required=False,
                 verify_comparison=comparison)

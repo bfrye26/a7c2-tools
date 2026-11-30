@@ -1,6 +1,7 @@
 """Format and color-space guidance for the desktop compiler."""
-TITLE = 'LUT / DCP 格式与色彩空间'
-TEXT = """相机写入页只选 .a7look，不直接写入 .cube 或 .dcp。生成工具只转换电脑文件，不连接相机。
+from .i18n import tr
+TITLE = tr('LUT / DCP 格式与色彩空间')
+TEXT = tr("""相机写入页只选 .a7look，不直接写入 .cube 或 .dcp。生成工具只转换电脑文件，不连接相机。
 
 1. 桌面生成器接受什么 CUBE？
 可选输入曲线与色域：sRGB、Rec.709、Linear、P3、Adobe RGB、S-Log3／S-Gamut3.Cine、S-Log2／S-Gamut、Canon Log2／3、N-Log、V-Log、F-Log／2、ARRI LogC3／4、D-Log等。输出可选普通SDR、PQ或HLG。
@@ -22,4 +23,4 @@ DCP通过内置共享ST映射进行近似拟合，不复制其他机型传感器
 
 5. 最后怎么写？
 生成新的 .a7look → 添加操作项 → 选择槽位和“写入 A7Look” → 选择文件并填写机内名称 → 查看并应用。多个槽位可一起写，没列出的槽位保持原样。
-写入后按弹窗断电加载。效果是机内色表拟合近似；65 点 CUBE 不代表能原样保留全部采样精度，也不能保证与原 DCP / LUT 完全一致。"""
+写入后按弹窗断电加载。效果是机内色表拟合近似；65 点 CUBE 不代表能原样保留全部采样精度，也不能保证与原 DCP / LUT 完全一致。""")

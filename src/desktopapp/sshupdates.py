@@ -3,6 +3,7 @@
 Host baselines are retained for explicit offline compilation and version-restore
 packages. They are not prerequisites for daily look or sound API operations.
 """
+from .i18n import tr
 import base64
 import json
 from pathlib import Path
@@ -45,7 +46,7 @@ class Connection:
         known=self.workspace/'known_hosts'
         known.write_text('[%s]:2222 ssh-ed25519 %s\n'%(self.ip,base64.b64encode(blob).decode()),encoding='ascii')
         executable=shutil.which('ssh')
-        if not executable:raise ValueError('电脑需要 OpenSSH 客户端')
+        if not executable:raise ValueError(tr('电脑需要 OpenSSH 客户端'))
         self.command=[executable,'-F','NUL' if sys.platform=='win32' else '/dev/null',
                       '-o','BatchMode=yes','-o','IdentitiesOnly=yes','-o','StrictHostKeyChecking=yes',
                       '-o','ConnectTimeout=10','-o','UserKnownHostsFile='+str(known),
@@ -102,7 +103,7 @@ def baseline(folder):
     folder=Path(folder).resolve()
     manifest=json.loads((folder/'baseline.private.json').read_text(encoding='utf-8'))
     if (manifest.get('schema'),manifest.get('model'),manifest.get('version'))!=(
-            'a7c2-ssh-update-baseline/1','ILCE-7CM2','2.01'):raise ValueError('请选择本地构建生成的 baseline 目录')
+            'a7c2-ssh-update-baseline/1','ILCE-7CM2','2.01'):raise ValueError(tr('请选择本地构建生成的 baseline 目录'))
     current={name:(folder/name).read_bytes() for name in manifest['files']}
     from looktool import fixedbankcode
     if fixedbankcode.present(current['cpapp-b.bin']):
@@ -125,9 +126,9 @@ def compile_look(folder,operations,output):
     from looktool import fixedbank,fixedbankcode,device_layout,resources
     fixed=fixedbankcode.present(current['cpapp-b.bin'])
     if fixed:
-        if options.get('reset_slots'):raise ValueError('恢复默认请重新生成固件')
+        if options.get('reset_slots'):raise ValueError(tr('恢复默认请重新生成固件'))
         identity=device_layout.structural(current['appFw.so'],current['cpapp-b.bin'])
-        if any(not identity['mask']>>(row['slot']-1)&1 for row in colors):raise ValueError('所选槽不在当前固定外观范围内')
+        if any(not identity['mask']>>(row['slot']-1)&1 for row in colors):raise ValueError(tr('所选槽不在当前固定外观范围内'))
         target=dict(current);cp=current['cpapp-b.bin']
         image=fixedbank.update_documents(cp,fixedbank.extract_cp(cp),{r['slot']:r['document']for r in colors})
         target['cpapp-b.bin']=fixedbank.replace_cp(cp,image)
@@ -142,7 +143,7 @@ def compile_look(folder,operations,output):
         images={name:current['images/'+name] for name in NAMES if 'images/'+name in current}
         target.update({'images/'+name:raw for name,raw in replace(images,icons).items()})
     if target['appFw.so']!=current['appFw.so']:
-        raise ValueError('所选外观需要更新基础固件；请先在电脑重新生成固件候选')
+        raise ValueError(tr('所选外观需要更新基础固件；请先在电脑重新生成固件候选'))
     result={}
     for name,raw in target.items():
         if raw==current[name]:continue
@@ -157,7 +158,7 @@ def compile_sound(folder,payload,selection,csv,output):
     folder,current,records,manifest=baseline(folder)
     programs,edits=targeted_sound.program_plan(current['appFw.so'],current['cpapp-b.bin'],selection)
     if programs['appFw.so']!=current['appFw.so']:
-        raise ValueError('基础固件尚未加入自定义音效读取器；请先在电脑重新生成固件候选')
+        raise ValueError(tr('基础固件尚未加入自定义音效读取器；请先在电脑重新生成固件候选'))
     raw=Path(payload).read_bytes()
     audio,configuration,name,rows=targeted_sound.configuration(csv,raw,selection,installed=bool(csv))
     updates={'/usr/share/avsystemsound/'+name:(None,audio),
@@ -186,7 +187,7 @@ def prepare_version_restore(connection,output,*,source_version=VERSION,target_ve
     major,minor=version_bytes(source_version);expected=bytes((minor,major))
     major,minor=version_bytes(target_version);target=bytes((minor,major))
     actual=connection.read('/setting/updater/dat4')
-    if actual!=expected:raise ValueError('当前更新器版本不是 '+source_version+'；本次未写入版本资料')
+    if actual!=expected:raise ValueError(tr('当前更新器版本不是 ')+source_version+tr('；本次未写入版本资料'))
     result=save_package({'/setting/updater/dat4':(actual,target)},output,'version',source_baseline='')
     result.update(source_version=source_version,target_version=target_version,mode='firmware_version',
         version_only=True,factory_restored=False,updater_trust_restored=False)
@@ -237,7 +238,7 @@ def apply(folder,connection):
             if not allowed(row['path']):raise ValueError('Unexpected update path')
             actual=connection.read(row['path'],missing=row['before'] is None)
             expected=(folder/row['before']).read_bytes() if row['before'] else b''
-            if actual!=expected:raise ValueError('相机文件与本地更新基线不一致：'+row['path'])
+            if actual!=expected:raise ValueError(tr('相机文件与本地更新基线不一致：')+row['path'])
         mounts=connection.read('/proc/self/mounts').decode()
         affected={'/'+row['path'].split('/')[1] for row in state['rows']}
         readonly={part for line in mounts.splitlines() if len(parts:=line.split())>3
@@ -277,13 +278,13 @@ def apply(folder,connection):
 def verify_reload(folder,connection):
     folder=Path(folder);state=json.loads((folder/'update.private.json').read_text(encoding='utf-8'))
     if state.get('schema')!='a7c2-ssh-resource-update/1' or state.get('phase')!='AWAITING_RELOAD':
-        raise ValueError('先完成所选 SSH 更新，再核对重新加载')
+        raise ValueError(tr('先完成所选 SSH 更新，再核对重新加载'))
     boot=connection.read('/proc/sys/kernel/random/boot_id').decode().strip()
     if not re.fullmatch(r'[a-f0-9-]{36}',boot) or boot==state['source_boot_id']:
-        raise ValueError('尚未观察到新的冷启动；不把磁盘读回当作已经重新加载')
+        raise ValueError(tr('尚未观察到新的冷启动；不把磁盘读回当作已经重新加载'))
     for row in state['rows']:
         if connection.read(row['path'])!=(folder/row['after']).read_bytes():
-            raise ValueError('重开后的资源与本次更新目标不同：'+row['path'])
+            raise ValueError(tr('重开后的资源与本次更新目标不同：')+row['path'])
     if state['kind']=='version':
         state.update(phase='LOADED',verified_boot_id=boot,physical_official_upgrade_verified=False)
         write_json(folder/'update.private.json',state)
@@ -303,7 +304,7 @@ def verify_reload(folder,connection):
         staging.rename(next_baseline)
     state.update(phase='LOADED',verified_boot_id=boot,next_baseline=str(next_baseline),
                  runtime_verified=False,physical_photo_verified=False,
-                 message='重开后的文件读回一致；请在相机中确认颜色、名称和图标。文件核对不代表运行数据已核验。')
+                 message=tr('重开后的文件读回一致；请在相机中确认颜色、名称和图标。文件核对不代表运行数据已核验。'))
     write_json(folder/'update.private.json',state)
     return dict(state,workspace=str(folder))
 
@@ -320,7 +321,7 @@ def run(action,args,job):
     if action=='ssh_compile_looks':
         operations=args.get('operations',[])
         if not operations or any(row.get('action')!='write' for row in operations):
-            raise ValueError('添加要通过 SSH 更新的 A7Look 槽位；恢复默认请重新生成本地固件')
+            raise ValueError(tr('添加要通过 SSH 更新的 A7Look 槽位；恢复默认请重新生成本地固件'))
         result=compile_look(args['baseline'],operations,output)
     elif action=='ssh_compile_sound':
         import media
@@ -339,7 +340,7 @@ def run(action,args,job):
             result=apply(output,connection)
             result.update(mode='card_recovery',version_only=True,factory_restored=False,updater_trust_restored=False,
                 card_update_required=True,target_version='2.00',
-                message='版本准备完成；机身程序尚未恢复，仍需手动卡刷。')
+                message=tr('版本准备完成；机身程序尚未恢复，仍需手动卡刷。'))
         elif action=='ssh_prepare_version':
             result=prepare_version_restore(connection,output,source_version=args.get('source_version',VERSION),
                                            target_version=args.get('target_version','2.00'))

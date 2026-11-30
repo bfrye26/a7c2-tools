@@ -1,4 +1,5 @@
 """Patch the C2 updater in its existing FAT/SquashFS allocations on the host."""
+from .i18n import tr
 import importlib.util
 import io
 from pathlib import Path
@@ -102,7 +103,7 @@ def compress_exact(data,size):
                 decoder=zlib.decompressobj();actual=decoder.decompress(packed)+decoder.flush()
                 if actual!=data or not decoder.eof or decoder.unused_data:raise ValueError('Updater fragment roundtrip differs')
                 return packed
-    raise ValueError('更新器压缩块无法保留原分配长度，本次未生成安装镜像。')
+    raise ValueError(tr('更新器压缩块无法保留原分配长度，本次未生成安装镜像。'))
 
 
 def build(original,public):

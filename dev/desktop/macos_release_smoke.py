@@ -8,7 +8,9 @@ from unittest.mock import patch
 
 
 def run():
+    os.environ.setdefault('A7C2_LANG','zh')
     from desktopapp.worker import setup_runtime
+    from desktopapp.i18n import tr
     setup_runtime()
     import usb.core
     def no_device(*args,**kwargs):raise AssertionError('Offline check accessed physical USB')
@@ -36,7 +38,7 @@ def run():
         assert guide.steps.widget(0).isAncestorOf(view.fields['firmware_source'])
         with patch.object(W.QMessageBox,'information') as popup:
             guide.build_button.click()
-            assert popup.call_args.args[1]=='请选择本地固件'
+            assert popup.call_args.args[1]==tr('请选择本地固件')
         for action,button in (('firmware_trust_install',guide.trust_button),
                               ('firmware_settings_install',guide.config_button)):
             with patch.object(view,'launch',return_value=True) as launch:

@@ -1,7 +1,8 @@
 """Manual Zadig driver steps for Windows; the same procedure as the README."""
+from .i18n import tr
 URL = 'https://zadig.akeo.ie/'
-TITLE = '用 Zadig 手动安装驱动'
-TEXT = """自动安装驱动失败时，大多数电脑改用 Zadig 手动安装就能成功。整个过程不写入相机，只更换这台电脑上相机两个 USB 身份所用的驱动。
+TITLE = tr('用 Zadig 手动安装驱动')
+TEXT = tr("""自动安装驱动失败时，大多数电脑改用 Zadig 手动安装就能成功。整个过程不写入相机，只更换这台电脑上相机两个 USB 身份所用的驱动。
 
 相机有两个 USB 身份，两个都要装驱动：
 · 普通连接：Zadig 里显示 ILCE-7CM2，USB ID 054C 0E8A。相机开机、选海量存储、接上电脑后出现。
@@ -39,4 +40,4 @@ TEXT = """自动安装驱动失败时，大多数电脑改用 Zadig 手动安装
 · libusbK 安装失败：重新以管理员身份运行 Zadig 再试；仍然失败，可以改选 WinUSB。本软件可以使用 WinUSB、libusbK、libusb0 中的任意一种。
 · 下拉框里没有相机：确认已勾选 List All Devices，相机已开机并选了海量存储，换一根能传数据的线。
 · 想恢复电脑驱动：在本页点“卸载相机驱动，恢复 Windows 默认连接”。只移除仅匹配相机身份的第三方包并保留备份；它不能保证把机身仍报告的 0336 改回 0E8A。
-"""
+""")

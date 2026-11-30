@@ -1,4 +1,5 @@
 """Explicit pre-card-update settings preparation through the original USB API."""
+from .i18n import tr
 from pathlib import Path
 import struct
 import sys
@@ -16,7 +17,7 @@ def targets(args):
     if args.get('voice_cleanup'):
         fields.update({0x02cf0475: b'\1', 0x02cf13c5: b'\0'})
     if not fields:
-        raise ValueError('请至少选择一项刷前配置')
+        raise ValueError(tr('请至少选择一项刷前配置'))
     return fields
 
 
@@ -29,7 +30,7 @@ def plan(args, ap, ram, saved):
         for records in (ram, saved):
             row = records[0].get(key)
             if row is None or row.attr != attr or len(row.data) != 1:
-                raise ValueError('功能配置的原厂字段格式不符：' + hex(key))
+                raise ValueError(tr('功能配置的原厂字段格式不符：') + hex(key))
     if args.get('vertical'):
         verticalpersist.field(ap, ram, True)
     if args.get('voice_cleanup'):
@@ -86,7 +87,7 @@ def apply(camera, owner, args, ap, before):
         owner.state['setting_writes'].append(hex(key))
         owner.save()
         if camera.property_read(key) != fields[key]:
-            raise ValueError('设置写入读回不符：' + hex(key))
+            raise ValueError(tr('设置写入读回不符：') + hex(key))
     if changed:
         owner.state['setting_save_attempted'] = True
         owner.save('SAVING_SETTINGS')
@@ -119,8 +120,8 @@ def run(args, job, *, factory=None):
             owner.state['version_hex'] = version.hex()
             owner.save()
             if version not in (b'\x01\x02', b'\x10\x03', b'\x11\x03'):
-                raise ValueError('刷前配置仅支持官方 2.01 或现有 3.10／3.11；本次尚未写入设置')
-            print('读取当前程序与设置，准备刷前配置…', flush=True)
+                raise ValueError(tr('刷前配置仅支持官方 2.01 或现有 3.10／3.11；本次尚未写入设置'))
+            print(tr('读取当前程序与设置，准备刷前配置…'), flush=True)
             ap = camera.read('/usr/lib/appFw.so')
             cp = camera.read('/cp/cpapp-b.bin')
             owner.raw('appFw.so', ap)
@@ -139,11 +140,11 @@ def run(args, job, *, factory=None):
                     extras=('a7c2.probe.result',))
                 camera.confirm_identity(proof)
             before = capture(camera, owner, 'before')
-            print('通过原设置接口保存所选刷前配置…', flush=True)
+            print(tr('通过原设置接口保存所选刷前配置…'), flush=True)
             apply(camera, owner, args, ap, before)
         owner.state['normal_usb_returned'] = transport.wait_normal_return(15)
         if not owner.state['normal_usb_returned']:
-            raise ValueError('配置已保存，普通 USB 返回尚未确认；请保留记录，不要重复写入')
+            raise ValueError(tr('配置已保存，普通 USB 返回尚未确认；请保留记录，不要重复写入'))
         owner.save('SETTINGS_PREPARED_FOR_CARD')
         print(PREFLASH_SETTINGS,flush=True)
         return dict(workspace=str(owner.root), phase='SETTINGS_PREPARED_FOR_CARD',

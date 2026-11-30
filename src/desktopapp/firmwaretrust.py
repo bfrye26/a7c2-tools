@@ -1,4 +1,5 @@
 """Prepare the existing C2 public-key policy offline; no installer or device I/O."""
+from .i18n import tr
 import importlib.util
 from pathlib import Path
 from .paths import ROOT,write_json
@@ -7,24 +8,24 @@ from .identity import signing_paths
 
 def validate_source(value):
     if value is None or not str(value).strip():
-        raise ValueError('请先选择更新器解包目录；它应包含 usr/lib 下的四个更新器库。此工具只准备电脑文件，不会写入机身公钥。')
+        raise ValueError(tr('请先选择更新器解包目录；它应包含 usr/lib 下的四个更新器库。此工具只准备电脑文件，不会写入机身公钥。'))
     source=Path(value).expanduser().resolve()
-    if not source.is_dir():raise ValueError('更新器解包目录不存在，或所选路径不是文件夹：'+str(source))
+    if not source.is_dir():raise ValueError(tr('更新器解包目录不存在，或所选路径不是文件夹：')+str(source))
     spec=importlib.util.spec_from_file_location('c2_trust_policy',ROOT/'dev/firmware/trust_image.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
     missing=[name for name in module.LIBRARIES if not (source/'usr/lib'/name).is_file()]
     if missing:
-        raise ValueError('所选目录不是完整的 C2 更新器解包根目录。缺少 usr/lib 下的文件：'+
-            '、'.join(missing)+'。仅有普通固件构建结果不够。')
+        raise ValueError(tr('所选目录不是完整的 C2 更新器解包根目录。缺少 usr/lib 下的文件：')+
+            tr('、').join(missing)+tr('。仅有普通固件构建结果不够。'))
     return source,module
 
 
 def validate(args):
     source,module=validate_source(args.get('updater_root'))
     value=args.get('workspace')
-    if value is None or not str(value).strip():raise ValueError('请选择新的输出目录。')
+    if value is None or not str(value).strip():raise ValueError(tr('请选择新的输出目录。'))
     out=Path(value).expanduser().resolve()
-    if out.exists():raise ValueError('输出目录已存在，请选择新的目录，保留原有文件：'+str(out))
+    if out.exists():raise ValueError(tr('输出目录已存在，请选择新的目录，保留原有文件：')+str(out))
     return source,module,out
 
 

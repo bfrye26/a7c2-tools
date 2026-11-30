@@ -1,4 +1,5 @@
 """Daily look/sound actions share the camera API across USB and Wi-Fi."""
+from .i18n import tr
 from contextlib import nullcontext
 import json
 from pathlib import Path
@@ -21,11 +22,11 @@ def look_rows(action,args):
     rows=args.get('operations',args.get('looks',[]))
     if action=='direct_look_import':rows=[dict(slot=args['slot'],path=args['look'],name=args.get('name'),action='write')]
     if action=='direct_slot_default':rows=[dict(slot=args['slot'],action='restore')]
-    if not rows:raise ValueError('请至少添加一个槽位操作。')
+    if not rows:raise ValueError(tr('请至少添加一个槽位操作。'))
     prepared=[];seen=set()
     for row in rows:
         slot=row.get('slot')
-        if type(slot)is not int or not 1<=slot<=6 or slot in seen:raise ValueError('每个槽位只添加一次，范围 1–6。')
+        if type(slot)is not int or not 1<=slot<=6 or slot in seen:raise ValueError(tr('每个槽位只添加一次，范围 1–6。'))
         seen.add(slot)
         if row.get('action','write')=='restore':
             from looktool.iconfile import from_text
@@ -35,7 +36,7 @@ def look_rows(action,args):
             title,payload=cameraapi.prepare_look(row.get('path')or row.get('file'),row.get('name')or None)
         else:raise ValueError('Unknown slot action')
         if not isinstance(title,str) or not 1<=len(title.encode('utf-8'))<=63 or any(ord(c)<32 for c in title):
-            raise ValueError('外观名称需为 1–63 UTF-8 字节。')
+            raise ValueError(tr('外观名称需为 1–63 UTF-8 字节。'))
         prepared.append((slot,title,payload))
     return prepared
 
@@ -50,12 +51,12 @@ def run(action,args,job,*,connection=None):
         else:
             selection=args.get('sound_target',args.get('selection','electronic'))
             operation='custom' if action in ('sound_install','ssh_sound_custom') else 'on' if args['enabled'] else 'off'
-        if selection not in ('electronic','mechanical','both'):raise ValueError('请选择快门声音的应用范围。')
+        if selection not in ('electronic','mechanical','both'):raise ValueError(tr('请选择快门声音的应用范围。'))
         if operation=='custom':
             from .actions.sound import converted_file
             payload=converted_file(args.get('sound_workspace')or args['workspace']).read_bytes()
             if not payload or len(payload)>51136 or len(payload)%64 or any(v>8 for v in payload[::32]):
-                raise ValueError('音效数据格式或长度不符。')
+                raise ValueError(tr('音效数据格式或长度不符。'))
     output=Path(args.get('workspace')or job);output.mkdir(parents=True,exist_ok=True)
     record=output/'command.private.json'
     had_unknown=False
@@ -80,19 +81,19 @@ def run(action,args,job,*,connection=None):
         if query:response=cameraapi.call(channel,'task')
         else:
             info=cameraapi.preflight(channel,look=look or had_unknown)
-            if info.get('api_protocol')!=2:raise ValueError('请先使用含最新版机内 API 的 3.10 固件；本次没有写入。')
+            if info.get('api_protocol')!=2:raise ValueError(tr('请先使用含最新版机内 API 的 3.10 固件；本次没有写入。'))
             if had_unknown and info.get('state')=='pending_reload':
                 recovered=dict(previous,phase='AWAITING_RELOAD',state='pending_reload',reload_required=True,
-                    result_reconciled=True,write_resubmitted=False,message='已自动确认上次文件写入完成；本次没有重发。')
+                    result_reconciled=True,write_resubmitted=False,message=tr('已自动确认上次文件写入完成；本次没有重发。'))
                 write_json(record,recovered)
                 return recovered
             if look:
                 for slot,_,packet in rows:
-                    if slot not in info.get('slots',[]):raise ValueError('此槽位未启用：'+str(slot))
+                    if slot not in info.get('slots',[]):raise ValueError(tr('此槽位未启用：')+str(slot))
                     cameraapi.require_look(info,packet)
-            elif operation not in info.get('sound_operations',[]):raise ValueError('机内 API 不支持此音效操作。')
+            elif operation not in info.get('sound_operations',[]):raise ValueError(tr('机内 API 不支持此音效操作。'))
             elif operation=='custom' and info.get('sound_loader_max_buffers')!=2:
-                raise ValueError('请先更新含声音缓冲共享修复的 3.10 固件或机内 API，再保存自定义声音。')
+                raise ValueError(tr('请先更新含声音缓冲共享修复的 3.10 固件或机内 API，再保存自定义声音。'))
             try:
                 requests=[('look',(slot,title),packet)for slot,title,packet in rows] if look else [('sound',(selection,operation),payload)]
                 for op,arguments,packet in requests:
@@ -101,7 +102,7 @@ def run(action,args,job,*,connection=None):
                     results.append(dict(operation=op,arguments=arguments,response=response))
                     state.update(phase='REPLIED',pending=None);write_json(record,state)
                     if response.get('state')!='pending_reload':
-                        raise RuntimeError(response.get('error')or '相机未确认写入完成；没有重试。')
+                        raise RuntimeError(response.get('error')or tr('相机未确认写入完成；没有重试。'))
             except BaseException as exc:
                 # One status query can resolve a lost reply, but never resubmits.
                 replied=state.get('phase')=='REPLIED'

@@ -44,9 +44,10 @@ def make_windows_zip(output):
         dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(source,dest)
     shutil.copyfile(ROOT/'README.md',output/'A7C2Tools/README.md')
     shutil.copyfile(ROOT/'README.zh-CN.md',output/'A7C2Tools/README.zh-CN.md')
+    shutil.copyfile(ROOT/'FORK.md',output/'A7C2Tools/FORK.md')
     shutil.copyfile(ROOT/'LICENSE',output/'A7C2Tools/LICENSE')
     (bundle/'_internal').mkdir(exist_ok=True)
-    for name in ('README.md','README.zh-CN.md'):
+    for name in ('README.md','README.zh-CN.md','FORK.md'):
         shutil.copyfile(ROOT/name,bundle/'_internal'/name)
     version={}
     exec((ROOT/'src/desktopapp/__init__.py').read_text(encoding='utf-8'),version)

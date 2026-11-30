@@ -6,6 +6,8 @@
 
 适用于 **Sony A7C II（ILCE-7CM2）** 的桌面工具：生成卡刷固件，配置 FL2／FL3、自定义创意外观、机械／电子快门声音和竖屏显示。
 
+> **英文界面分支。** 本分支只翻译桌面界面，相机与固件代码仍来自上游。可在左下角 **Language（语言）** 切换界面语言并重启；**简体中文** 保留原界面。说明与上游署名见 [FORK.md](FORK.md)。上游许可及禁止商用等限制继续适用。
+
 [下载最新版](https://github.com/QAQLeonard/a7c2-tools/releases/latest) · [更新日志](docs/zh-CN/changelog.md) · [索尼云创](https://sony.leonardsaikou.top)
 
 > [!WARNING]

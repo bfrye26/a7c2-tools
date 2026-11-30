@@ -1,4 +1,5 @@
 """Fixed camera command client and offline build. No device access on import."""
+from .i18n import tr
 import json
 from pathlib import Path
 import shlex
@@ -11,9 +12,9 @@ from .paths import ROOT
 COMMAND='/usr/bin/a7c2-api'
 
 LOOK_RESTART_MESSAGE = (
-    '外观文件已保存，本次不会立即更新颜色、名称和图标。'
+    tr('外观文件已保存，本次不会立即更新颜色、名称和图标。'
     '请等读写结束并等存取灯停止，关机并等灯灭，断开 USB／外部供电，'
-    '取下电池至少 1 分钟，再装回开机。开机后确认颜色、名称和图标。'
+    '取下电池至少 1 分钟，再装回开机。开机后确认颜色、名称和图标。')
 )
 
 
@@ -59,7 +60,7 @@ def preflight(connection,*,look=False):
     if 'state' not in info:info.update(call(connection,'task'))
     allowed=('idle','active','rolled_back','pending_reload') if look else ('idle','active','rolled_back')
     if info.get('state') not in allowed:
-        raise ValueError('相机任务尚未结束：'+str(info.get('state'))+'；不会重复写入。')
+        raise ValueError(tr('相机任务尚未结束：')+str(info.get('state'))+tr('；不会重复写入。'))
     return info
 
 
@@ -67,9 +68,9 @@ def require_look(info,payload):
     from .iconprotocol import MAGIC
     icon=payload.startswith(MAGIC);offset=16 if icon else 0
     if icon and info.get('menu_icons_protocol')!=2:
-        raise ValueError('请先更新机内 API；未发送精简图标数据。')
+        raise ValueError(tr('请先更新机内 API；未发送精简图标数据。'))
     if payload[offset:offset+8]==b'A7F3LOOK' and (not info.get('native_photo') or info.get('native_look_protocol')!=2):
-        raise ValueError('请先更新机内 API；未发送精简外观数据。')
+        raise ValueError(tr('请先更新机内 API；未发送精简外观数据。'))
 
 
 def apply_look(connection,slot,source,name=None,*,info=None):
@@ -89,7 +90,7 @@ def call(connection,operation,*arguments,payload=None):
                             live_reload=False,runtime_verified=False,message=LOOK_RESTART_MESSAGE)
         elif operation=='task' and response.get('state')=='active':
             response.update(runtime_verified=False,
-                message='已观察到重启；请在相机中确认颜色、名称和图标，任务状态不代表运行数据已核验。')
+                message=tr('已观察到重启；请在相机中确认颜色、名称和图标，任务状态不代表运行数据已核验。'))
     return response
 
 

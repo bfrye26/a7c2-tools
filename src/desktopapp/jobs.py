@@ -1,4 +1,5 @@
 """Private job files, complete exception logs and support-bundle export."""
+from .i18n import tr
 from datetime import datetime, timezone
 from pathlib import Path
 import json
@@ -62,9 +63,9 @@ def trust_restore_summary(root,source):
     paths=(root/'original-updater.private.img',Path(source)/'candidate-updater.private.img',
            root/'current-updater.private.img')
     if not all(p.is_file() for p in paths):
-        return dict(available=False,reason='本地恢复对照镜像不完整；原始文件未放入诊断包。')
+        return dict(available=False,reason=tr('本地恢复对照镜像不完整；原始文件未放入诊断包。'))
     if any(p.stat().st_size!=updaterimage.PARTITION_BYTES for p in paths):
-        return dict(available=False,reason='本地恢复对照镜像长度不符；原始文件未放入诊断包。')
+        return dict(available=False,reason=tr('本地恢复对照镜像长度不符；原始文件未放入诊断包。'))
     _,report=updaterimage.restore_plan(*(p.read_bytes() for p in paths))
     return dict(available=True,**report)
 

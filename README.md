@@ -6,6 +6,8 @@
 
 A desktop tool for the **Sony A7C II (ILCE-7CM2)**: build card-update firmware and configure FL2/FL3, custom Creative Looks, mechanical/electronic shutter audio and Vertical Display.
 
+> **English interface fork.** This fork translates the desktop interface; the camera and firmware code is upstream's. Switch language under **Language** in the sidebar and restart. See [FORK.md](FORK.md) for translation notes and upstream attribution. The upstream license and its noncommercial restrictions still apply.
+
 [Download latest](https://github.com/QAQLeonard/a7c2-tools/releases/latest) · [Changelog](docs/en/changelog.md) · [Sony Imaging Cloud](https://sony.leonardsaikou.top)
 
 > [!WARNING]
@@ -62,7 +64,7 @@ Each normal app launch shows a risk summary and requires manually accepting it b
 
 **Firmware source:** obtain the official **ILCE-7CM2 2.01 `BODYDATA.DAT`** from Sony to build installation or recovery firmware. Packages do not include complete official firmware or original voice packs. First Trust retains the original same-body public-key recovery record; keep it safe.
 
-The interface is in Simplified Chinese. Button names below are given in Chinese with an English translation, so you can match them on screen.
+This fork's interface is English by default; the original Simplified Chinese interface remains available under **Language** in the sidebar. Button names below are given in Chinese with an English translation so they match either interface.
 
 ## Contents
 

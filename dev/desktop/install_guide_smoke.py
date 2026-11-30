@@ -4,6 +4,7 @@ def run(folder):
     from unittest.mock import patch
     from PySide6 import QtCore,QtWidgets as W
     from desktopapp import window
+    from desktopapp.i18n import language,tr
     root=Path(folder);root.mkdir(parents=True,exist_ok=False)
     app=W.QApplication.instance()or W.QApplication([])
     checks=[];metrics={}
@@ -13,10 +14,11 @@ def run(folder):
         view.resize(1100,820);view.show();app.processEvents()
         assert view.pages.currentIndex()==0 and guide.steps.currentIndex()==0
         visible=[view.nav.item(i).text()for i in range(view.nav.count())if not view.nav.item(i).isHidden()]
-        assert visible[0]=='安装向导'and visible[-1]=='高级设置'and'连接设置'not in visible
-        assert not guide.findChildren(W.QTabBar)and guide.progress.text()=='第 1 步 / 共 4 步'
+        assert visible[0]==tr('安装向导')and visible[-1]==tr('高级设置')and'连接设置'not in visible
+        assert not guide.findChildren(W.QTabBar)and guide.progress.text()==tr('第 %d 步 / 共 %d 步')%(1,4)
         assert guide.steps.count()==4
-        assert not any('准备 SD 卡'in label.text()for label in guide.findChildren(W.QLabel))
+        sd_label='Prepare the SD card'if language()=='en'else'准备 SD 卡'
+        assert not any(sd_label in label.text()for label in guide.findChildren(W.QLabel))
         assert view.text('firmware_update_version')=='3.11'and view.firmware_args()['update_version']=='3.11'
         checks.append('saved_301_does_not_override_default_311_and_no_SD_step')
         checks.append('default_wizard_and_advanced_settings_preserved')
@@ -82,13 +84,13 @@ def run(folder):
         view.fields['firmware_source'].clear();guide.go(1)
         with patch.object(W.QMessageBox,'information')as popup,patch.object(window.jobs,'new_job',side_effect=AssertionError('Missing file reached worker')):
             guide.build_button.click()
-            assert popup.call_count==1 and popup.call_args.args[1]=='请选择本地固件'
+            assert popup.call_count==1 and popup.call_args.args[1]==tr('请选择本地固件')
         assert guide.pending is None
         checks.append('actual_generate_still_prompts_for_missing_local_file')
         with patch.object(view,'launch',return_value=True)as launch:
             guide.driver_button.click();assert launch.call_count==1 and launch.call_args.args[0]=='usb_prepare'
         guide.finished({'action':'usb_prepare'},False)
-        assert '未完成'in guide.driver_status.text()and guide.next.isEnabled()
+        assert tr('此步骤未完成，请查看下方日志。')in guide.driver_status.text()and guide.next.isEnabled()
         view.fields['firmware_source'].setText(str(source))
         guide.go(1)
         with patch.object(view,'launch',return_value=True)as launch:

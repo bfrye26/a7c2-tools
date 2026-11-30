@@ -1,4 +1,5 @@
 """One job per child process. Full tracebacks stay in the GUI's private log."""
+from .i18n import tr
 import contextlib
 import json
 import os
@@ -23,7 +24,7 @@ def run(action, args, job):
     if action == 'direct_verify' and args.get('workspace'):
         record = Path(args['workspace'])/'direct.private.json'
         if record.is_file() and json.loads(record.read_text(encoding='utf-8')).get('mode') == 'factory_reset':
-            raise ValueError('这是旧 USB 恢复记录，不能继续旧恢复流程。请使用“一键恢复”页的版本准备和卡刷入口。')
+            raise ValueError(tr('这是旧 USB 恢复记录，不能继续旧恢复流程。请使用“一键恢复”页的版本准备和卡刷入口。'))
     from .jobs import POWER_ACTIONS
     if action in POWER_ACTIONS:
         from looktool.power import require_power

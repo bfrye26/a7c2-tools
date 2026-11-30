@@ -1,4 +1,5 @@
 """A7C II Tools desktop entry. Device access occurs only in explicit worker jobs."""
+import os
 import sys
 from pathlib import Path
 
@@ -7,6 +8,9 @@ sys.path.insert(0, str(ROOT / 'src'))
 
 
 def main():
+    if '--color-self-test' in sys.argv or '--offline-self-test' in sys.argv:
+        # These frozen checks assert the original Simplified Chinese interface.
+        os.environ.setdefault('A7C2_LANG', 'zh')
     if '--color-self-test' in sys.argv:
         import json
         import runpy

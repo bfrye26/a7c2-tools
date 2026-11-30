@@ -7,6 +7,7 @@ authentication time never counts towards the minimum duration. A completed read
 slower than MIN_MB_PER_SECOND indicates a degraded link (USB 1.1, hub or poor
 cable); a read that hangs is stopped by the transport's own timeout and fails.
 """
+from .i18n import tr
 import time
 from pathlib import Path
 from .paths import write_json
@@ -17,7 +18,7 @@ MIN_ROUNDS=5
 MAX_ROUNDS=60
 MIN_MB_PER_SECOND=2.0
 MIN_BYTES,MAX_BYTES=1024*1024,256*1024*1024
-NOTE='通过只说明这段时间内连续只读传输稳定；不保证刷写期间一定不掉线，也不代表线材认证。'
+NOTE=tr('通过只说明这段时间内连续只读传输稳定；不保证刷写期间一定不掉线，也不代表线材认证。')
 
 
 class Incomplete(RuntimeError):
@@ -43,10 +44,10 @@ def run(job,*,factory=None,clock=time.monotonic,min_seconds=MIN_SECONDS,min_roun
             baseline={}
             while number<min_rounds or elapsed()<min_seconds:
                 if number>=max_rounds:
-                    raise Incomplete('已读 %d 轮，达到轮数上限，但连续读取只持续 %.0f 秒，未满 %d 秒；本次不算通过'%
+                    raise Incomplete(tr('已读 %d 轮，达到轮数上限，但连续读取只持续 %.0f 秒，未满 %d 秒；本次不算通过')%
                                      (number,elapsed(),min_seconds))
                 number+=1
-                print('USB 稳定性检测：第 %d 轮只读读取程序文件（至少 %d 轮、连续 %d 秒），不写固件或设置。'%
+                print(tr('USB 稳定性检测：第 %d 轮只读读取程序文件（至少 %d 轮、连续 %d 秒），不写固件或设置。')%
                       (number,min_rounds,min_seconds),flush=True)
                 reads=[]
                 for path in PATHS:
@@ -56,12 +57,12 @@ def run(job,*,factory=None,clock=time.monotonic,min_seconds=MIN_SECONDS,min_roun
                         raw=camera.read(path)
                         seconds=clock()-begin
                         if raw is None or not MIN_BYTES<=len(raw)<=MAX_BYTES:
-                            raise ValueError('程序文件未完整读回：'+path)
+                            raise ValueError(tr('程序文件未完整读回：')+path)
                         if path in baseline and raw!=baseline[path]:
-                            raise ValueError('重复读回的字节不一致：'+path)
+                            raise ValueError(tr('重复读回的字节不一致：')+path)
                         rate=len(raw)/1048576/seconds if seconds>0 else None
                         if rate is not None and rate<min_rate:
-                            raise ValueError('读取 %s 只有 %.2f MB/s，低于 %.1f MB/s；连接可能经过 USB 1.1、扩展坞或线材质量较差'%
+                            raise ValueError(tr('读取 %s 只有 %.2f MB/s，低于 %.1f MB/s；连接可能经过 USB 1.1、扩展坞或线材质量较差')%
                                              (path,rate,min_rate))
                     except BaseException as exc:
                         # A decoded negative reply accounts for this read;
@@ -82,7 +83,7 @@ def run(job,*,factory=None,clock=time.monotonic,min_seconds=MIN_SECONDS,min_roun
                       slowest_mb_per_second=min(speeds) if speeds else None,
                       fastest_mb_per_second=max(speeds) if speeds else None)
         save()
-        print('%d 轮只读传输均完成，共 %.1f MB，连续读取 %.0f 秒，逐轮字节一致。%s'%
+        print(tr('%d 轮只读传输均完成，共 %.1f MB，连续读取 %.0f 秒，逐轮字节一致。%s')%
               (len(report['rounds']),report['total_bytes']/1048576,report['seconds'],NOTE),flush=True)
         return report
     except BaseException as exc:
@@ -101,13 +102,13 @@ def run(job,*,factory=None,clock=time.monotonic,min_seconds=MIN_SECONDS,min_roun
                           jiritsu_command=command,jiritsu_mode=mode)
             if command==17 and mode==0 and status==0x10000004:
                 report['failure_kind']='camera-staging-mount'
-                advice='相机端 /tmp/jiritsu 暂存目录挂载准备失败，尚未读取目标文件；需要核查机身端挂载环境，不能据此判定线材故障。'
+                advice=tr('相机端 /tmp/jiritsu 暂存目录挂载准备失败，尚未读取目标文件；需要核查机身端挂载环境，不能据此判定线材故障。')
             else:
-                advice='相机端文件命令已返回失败；请保留诊断记录，按状态码检查文件访问，不能据此判定线材故障。'
+                advice=tr('相机端文件命令已返回失败；请保留诊断记录，按状态码检查文件访问，不能据此判定线材故障。')
         else:
-            advice='请换线或直连电脑 USB 接口后重测；'
+            advice=tr('请换线或直连电脑 USB 接口后重测；')
         save()
         if incomplete:
-            raise RuntimeError('USB 稳定性检测未完成：%s。本次没有固件或设置写入。'%str(exc)) from exc
-        raise RuntimeError('USB 稳定性检测未通过（%s）：%s。%s本次没有固件或设置写入。'%
-                           ('第 %d 轮'%number if connected else '连接阶段',str(exc),advice)) from exc
+            raise RuntimeError(tr('USB 稳定性检测未完成：%s。本次没有固件或设置写入。')%str(exc)) from exc
+        raise RuntimeError(tr('USB 稳定性检测未通过（%s）：%s。%s本次没有固件或设置写入。')%
+                           (tr('第 %d 轮')%number if connected else tr('连接阶段'),str(exc),advice)) from exc

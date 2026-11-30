@@ -9,6 +9,7 @@ def run(folder):
     root=Path(__file__).resolve().parents[2];source=Path(os.environ['A7C2_TEST_SOURCE_ROOT'])
     sys.path[:0]=[str(root/'src/shutter_sound'),str(source/'src/looks/tests'),str(source/'dev/desktop'),str(source/'dev/shutter_sound/tests')]
     from desktopapp import window,disclaimer,reloadguide
+    from desktopapp.i18n import language
     import sound_cli,buffer_trial,boot_trial,trial
     folder=Path(folder);folder.mkdir(parents=True,exist_ok=False)
     app=W.QApplication.instance()or W.QApplication([]);checks=[]
@@ -51,7 +52,10 @@ def run(folder):
         checks.append('sound_labels_switches_and_picker_have_explicit_spacing')
         consent=disclaimer.ConsentDialog()
         try:
-            for phrase in ('本人明确反对收费代刷','制作或售卖激活码','以及捆绑硬件牟利'):
+            phrases=(('explicitly opposes paid flashing','activation keys/dongles','hardware bundles for profit')
+                     if language()=='en'
+                     else('本人明确反对收费代刷','制作或售卖激活码','以及捆绑硬件牟利'))
+            for phrase in phrases:
                 cursor=consent.summary.document().find(phrase);assert not cursor.isNull()
                 fmt=cursor.charFormat()
                 assert fmt.foreground().color().name()=='#c62828'

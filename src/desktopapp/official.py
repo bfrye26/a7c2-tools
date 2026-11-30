@@ -1,4 +1,5 @@
 """Prepare a model/version-checked Sony reference locally. Never opens USB."""
+from .i18n import tr
 from contextlib import contextmanager
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ FILES = ('appFw.so', 'cpapp-b.bin', 'CX89700_ALLLANG.bin')
 
 def load(folder=None):
     if folder is None or str(folder) == 'builtin':
-        raise ValueError('请提供本地原厂恢复来源；软件不再内置原厂恢复字节')
+        raise ValueError(tr('请提供本地原厂恢复来源；软件不再内置原厂恢复字节'))
     folder = Path(folder or data_root() / 'factory-2.01')
     pointer = folder / 'current.json'
     if pointer.is_file():
@@ -48,7 +49,7 @@ def regions(values,*,identity=None,settings=None):
         for row in rows:
             value=raw[row['offset']:row['offset']+row['bytes']]
             if len(value)!=row['bytes'] or sha256(value).hexdigest()!=row['sha256']:
-                raise ValueError('恢复来源不是可用的原厂区域，请选择官方 2.01 固件；普通当前状态备份不一定可用。')
+                raise ValueError(tr('恢复来源不是可用的原厂区域，请选择官方 2.01 固件；普通当前状态备份不一定可用。'))
             row['zlib_base64']=base64.b64encode(zlib.compress(value,9)).decode('ascii')
     for name,spec in result['programs'].items():
         if len(values[name])!=spec['bytes']:raise ValueError('Original program size differs: '+name)
@@ -86,9 +87,9 @@ def local_recovery_source():
     value=json.loads(config.read_text(encoding='utf-8'))
     source=value.get('sony_firmware') if isinstance(value,dict) else None
     if not isinstance(source,str) or not source or not Path(source).is_absolute():
-        raise ValueError('本机恢复来源配置无效，请重新选择官方固件。')
+        raise ValueError(tr('本机恢复来源配置无效，请重新选择官方固件。'))
     path=Path(source).expanduser()
-    if not path.is_file():raise ValueError('本机恢复来源不可用，请接回原厂固件所在磁盘或手动选择文件。')
+    if not path.is_file():raise ValueError(tr('本机恢复来源不可用，请接回原厂固件所在磁盘或手动选择文件。'))
     return str(path)
 
 
@@ -99,7 +100,7 @@ def prepare_restore(arguments):
     backup=arguments.get('backup')
     if not (source or backup or arguments.get('factory')):
         source=local_recovery_source()
-        if source:print('使用本机预设的官方恢复来源；仍按正常流程提取、恢复并读回。',flush=True)
+        if source:print(tr('使用本机预设的官方恢复来源；仍按正常流程提取、恢复并读回。'),flush=True)
     if source:
         cache=prepare(source)['cache'];value=regions(load(cache))
         voice=screenreader.prepare(source)['source'] if arguments.get('restore_voice',True) else None
@@ -109,11 +110,11 @@ def prepare_restore(arguments):
         value=regions(values,identity=manifest['identity'],settings=values['settings-saved.bin'])
         voice=screenreader.restore_source(dict(backup=backup)) if arguments.get('restore_voice',True) else None
         if arguments.get('restore_voice',True) and not voice:
-            raise ValueError('所选备份没有语音包。请选择官方固件、带语音 ZIP 的同机原始备份，或取消勾选“同时恢复语音包”。')
+            raise ValueError(tr('所选备份没有语音包。请选择官方固件、带语音 ZIP 的同机原始备份，或取消勾选“同时恢复语音包”。'))
     elif arguments.get('factory') and arguments['factory']!='builtin':
         value=load_restore(arguments['factory']);voice=None
     else:
-        raise ValueError('一键恢复需要原厂恢复来源。请选择官方 ILCE-7CM2 2.01 BODYDATA.DAT，或可用同机原始备份；安装不要求预先提供。')
+        raise ValueError(tr('一键恢复需要原厂恢复来源。请选择官方 ILCE-7CM2 2.01 BODYDATA.DAT，或可用同机原始备份；安装不要求预先提供。'))
     folder=data_root()/'recovery-sources'/uuid.uuid4().hex;folder.mkdir(parents=True)
     path=folder/'reference.private.json';write_json(path,value)
     return value,str(path),voice
@@ -124,7 +125,7 @@ def firmware(source):
     """Open a user-supplied official file locally; never download or contact USB."""
     sys.path.insert(0, str(ROOT / 'src/desktopapp/vendor'))
     from fwtool.sony import dat, fdat
-    print('正在解码原厂文件，仅操作电脑文件…', flush=True)
+    print(tr('正在解码原厂文件，仅操作电脑文件…'), flush=True)
     with source.open('rb') as stream, tempfile.TemporaryFile() as decoded:
         if stream.read(8) == fdat.fdatHeaderMagic:
             stream.seek(0)
@@ -147,7 +148,7 @@ def firmware(source):
             decoded.write(block)
             count += len(block)
             if time.monotonic() - last >= 5:
-                print('原厂文件已解码 %.0f MiB' % (count / 1048576), flush=True)
+                print(tr('原厂文件已解码 %.0f MiB') % (count / 1048576), flush=True)
                 last = time.monotonic()
         decoded.seek(0)
         contents = fdat.readFdat(decoded)

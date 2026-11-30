@@ -1,4 +1,5 @@
 """Shared sound CLI adapter; conversion/volume remain host-only actions."""
+from ..i18n import tr
 import json
 from pathlib import Path
 import sys
@@ -13,7 +14,7 @@ def run(action,args):
         from sound_cli import import_audio
         duration=float(args.get('duration',.08));frequency=float(args.get('frequency',880))
         if not math.isfinite(duration) or not .01<=duration<=2 or frequency not in (660,880):
-            raise ValueError('请选择示例音效和 0.01–2 秒的长度。')
+            raise ValueError(tr('请选择示例音效和 0.01–2 秒的长度。'))
         root=Path(args['workspace']);root.mkdir(parents=True,exist_ok=True)
         source=root/('generated-'+uuid.uuid4().hex+'.private.wav')
         count=round(duration*24000)
@@ -73,5 +74,5 @@ def converted_file(workspace,name='custom-native.private.bin'):
         state=json.loads((root/'sound.private.json').read_text(encoding='utf-8'))
     folder=selected_conversion(root,state)
     if not folder or not (Path(folder)/name).is_file():
-        raise ValueError('请先导入并转换片段。')
+        raise ValueError(tr('请先导入并转换片段。'))
     return Path(folder)/name
