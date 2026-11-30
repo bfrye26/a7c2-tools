@@ -81,6 +81,18 @@ No camera is needed for the copy review. Camera writes remain at the user's
 risk under the upstream warnings; do not test them on equipment you cannot
 afford to lose.
 
+## Windows installer
+
+A per-user Windows installer is published on the fork's
+[Releases](https://github.com/bfrye26/a7c2-tools/releases) page. It installs to
+`%LOCALAPPDATA%\Programs\A7C2Tools-English`, creates Start Menu entries and an
+optional desktop shortcut, and does not require administrator rights to install.
+Camera driver installation inside the app can still request administrator rights.
+
+The installer is not code-signed, so Windows SmartScreen may warn. Uninstalling
+removes the program but keeps the app's user settings under
+`%LOCALAPPDATA%\A7C2Tools`.
+
 ## Maintaining translations
 
 - Chinese source strings are the keys. English values live in
