@@ -37,7 +37,7 @@ uniform kind of patch:
 | --- | --- | --- | --- |
 | 1. DMM raw buffer (`dmmwb4688`) | DMM unit size/records | `DmmCfg.bin` plus runtime DMM records | Partial; allocation-dependent |
 | 2. Sensor record (`ogsq`) | 13 sites + a 0x170-byte stored record | `cpapp-b.bin` for the sites; record is runtime | Sites yes; record needs confirmation |
-| 3. Output size (`outsz2560`) | Coprocessor scaler/output words | CP RAM / copied records | Unclear; likely runtime |
+| 3. Output size (`outsz2560`) | Coprocessor scaler/output words | CP RAM; **not in the file** | **No** — needs a code patch or loader |
 | 4. Encoder (`ogfile2560_hs_s`) | `av-cam.bin` file offsets plus `libmpr.so`/`appFw.so` code/data | Firmware files | Strong |
 | 5. Rear screen 3:2 (`lcdfill`) | Display tables/records | CP/appFw data | Partial |
 | DsQ menu (`dsqmenu`) | Menu tables and preview code | `appFw.so` | Strong, if enabled |
@@ -56,9 +56,25 @@ The official 2.01 images were extracted locally from the user-supplied
 The 0x170-byte stored sensor record could not be found in
 `cpapp-b.bin`, `av-cam.bin`, `libmpr.so`, `appFw.so` or `DmmCfg.bin` by
 matching its changed bytes. It appears to be built at runtime, not copied from
-one of those files. That is a direct blocker for a pure static firmware patch:
-the record and likely the DMM/CP runtime tables need boot-time code, not just
-file bytes.
+one of those files. The drive-parameter records that the kit patches at
+`0xd57c18`/`0xd587d0` are in `cpapp-b.bin`, so the record may be derived from
+them at boot; this still needs confirmation.
+
+The decisive blocker is the **output size**. The kit’s own design file says:
+
+> `cpapp-b.bin, RAM only: these bytes are not in the file`
+
+The 3840×2560 entry at `0x1a531c8` is outside the `cpapp-b.bin` file mapping and
+is filled by the coprocessor’s setup code. File patches can cover the DMM,
+sensor sites, encoder and rear-screen tables, but they cannot set that one
+output-size word. A built-in firmware therefore needs a **code patch to the
+setup path** or a **startup loader**, not just a data patch.
+
+The rear-screen words at `0x1f8f4c` and `0xec435*` are in `cpapp-b.bin` at
+`address - 0x108000` and match the file byte for byte, so those are static
+candidates. DMM has explicit `file_offset_of_the_same_field` values in
+`DmmCfg.bin` (`0x7fa0`, `0x7fb4`, `0x7ee8`, `0x7efc`), so it is also a static
+candidate.
 
 Preliminary site counts from the kit’s generated headers (verified stock bytes
 where noted above):
@@ -206,15 +222,22 @@ Do not begin without all of:
 
 ## Current recommendation
 
-Phase 0 is partly complete: the file-backed sites are verified, but the
-stored record has no file source. The next offline question is whether
-`cpapp-b.bin`/`appFw.so` code constructs that record from calibration at boot;
-if it does, a code patch may still initialize it. If it does not, a pure
-firmware patch cannot produce the full 4K state and a boot-time loader or a
-hybrid is required.
+Phase 0 is partly complete. The file-backed sites are verified, but the
+output-size word is RAM-only, so **a pure static firmware patch cannot produce
+the full 4K state**. A built-in firmware needs one of:
 
-Build no firmware and install no loader until the static mapping is complete
-and a sacrificial body with recovery is available.
+1. a code patch that changes the coprocessor setup path to write 2560 into the
+   movie size table, or
+2. a startup loader embedded in the firmware that applies the runtime words
+   after the coprocessor initializes.
+
+The next offline task is to find the setup function (`build/emu_size_table.py`
+in the kit, not in the public repo) and determine whether a small code patch is
+enough. This is reverse engineering, not a patch-manifest build.
+
+Build no firmware and install no loader until that is understood, and do not
+install on a primary camera. The first boot after a bad image may not expose
+USB Mass Storage, so the card-update recovery path may not be reachable.
 If Phase 0 shows the record/DMM/scaler fields are runtime-only, the project
 should either stop at a reapply-on-connect companion or proceed to a loader
 under the kit’s AGENTS.md rules — not a quick firmware patch.
