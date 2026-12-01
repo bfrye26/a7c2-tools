@@ -67,8 +67,30 @@ The decisive blocker is the **output size**. The kit’s own design file says:
 The 3840×2560 entry at `0x1a531c8` is outside the `cpapp-b.bin` file mapping and
 is filled by the coprocessor’s setup code. File patches can cover the DMM,
 sensor sites, encoder and rear-screen tables, but they cannot set that one
-output-size word. A built-in firmware therefore needs a **code patch to the
-setup path** or a **startup loader**, not just a data patch.
+output-size word by data alone.
+
+**Offline code patch tested (2026-12-01):** the size-table setup function is at
+`0x4b7354` (Thumb, 922 bytes). The 4K entry is written at `0x4b741a`:
+
+```
+strh.w r3, [r4, #0x98]   ; width 3840
+strh.w r2, [r4, #0x9a]   ; height 2160
+str.w  r1, [r4, #0x9c]   ; memory id 0x2d9
+```
+
+`r2` is shared by several height stores, so changing it globally would alter
+other size classes. An offline test used a branch to a small code cave at
+`0xd2f3e0` (inside the trailing zero padding) that stores width 3840, height
+2560 and id 0x2d9, then returns. The kit’s own `emu_size_table.py` run against
+the patched `cpapp-b.bin` produced:
+
+- class 4 entry 1 (`0x1a531c8`): **3840 × 2560**, id 0x2d9;
+- class 3 and every other class: unchanged;
+- 105 stores, same as stock.
+
+This proves a **single code patch can replace the runtime output-size write**.
+It does not prove the real camera executes the cave, that the patched table is
+accepted by the scaler, or that the stored record is correct.
 
 The rear-screen words at `0x1f8f4c` and `0xec435*` are in `cpapp-b.bin` at
 `address - 0x108000` and match the file byte for byte, so those are static
@@ -222,22 +244,29 @@ Do not begin without all of:
 
 ## Current recommendation
 
-Phase 0 is partly complete. The file-backed sites are verified, but the
-output-size word is RAM-only, so **a pure static firmware patch cannot produce
-the full 4K state**. A built-in firmware needs one of:
+Phase 0 now has a viable shape:
 
-1. a code patch that changes the coprocessor setup path to write 2560 into the
-   movie size table, or
-2. a startup loader embedded in the firmware that applies the runtime words
-   after the coprocessor initializes.
+1. **DMM:** patch the four `DmmCfg.bin` fields at `0x7fa0`, `0x7fb4`, `0x7ee8`
+   and `0x7efc` (the kit gives the file offsets of the same fields).
+2. **Sensor:** patch the 13 `cpapp-b.bin` sites; the 0x170 record is believed to
+   be derived from the two 3000-byte drive-parameter records at boot, but that
+   is unproven.
+3. **Output size:** patch `cpapp-b.bin` with the tested code cave above.
+4. **Encoder:** patch the 101 `av-cam.bin` and 4 `libmpr.so` file sites.
+5. **Rear screen:** patch the seven `cpapp-b.bin` words at
+   `address - 0x108000`; they match the file.
+6. **Record:** still unverified; if it is not derived from the patched sensor
+   records, a small init/code patch is needed.
 
-The next offline task is to find the setup function (`build/emu_size_table.py`
-in the kit, not in the public repo) and determine whether a small code patch is
-enough. This is reverse engineering, not a patch-manifest build.
+This would make the open-gate state part of the firmware image, with no startup
+loader and no flash hook. It is now a **build-and-test problem**, not a
+missing-mechanism problem. However, the code cave lives in trailing padding and
+the record derivation are both unvalidated on hardware. The first boot on a
+primary camera could fail before USB Mass Storage, so the card-update recovery
+path may not be reachable.
 
-Build no firmware and install no loader until that is understood, and do not
-install on a primary camera. The first boot after a bad image may not expose
-USB Mass Storage, so the card-update recovery path may not be reachable.
+Build no firmware and install nothing until a sacrificial body with a tested
+recovery path is available.
 If Phase 0 shows the record/DMM/scaler fields are runtime-only, the project
 should either stop at a reapply-on-connect companion or proceed to a loader
 under the kit’s AGENTS.md rules — not a quick firmware patch.
