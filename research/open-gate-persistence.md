@@ -42,8 +42,26 @@ uniform kind of patch:
 | 5. Rear screen 3:2 (`lcdfill`) | Display tables/records | CP/appFw data | Partial |
 | DsQ menu (`dsqmenu`) | Menu tables and preview code | `appFw.so` | Strong, if enabled |
 
-Preliminary site counts from the kit’s generated headers (not yet verified
-against extracted 2.01 files):
+### Offline verification (2026-12-01)
+
+The official 2.01 images were extracted locally from the user-supplied
+`BODYDATA.DAT` (not committed). The stock bytes at every tested site match:
+
+- `cpapp-b.bin`: 13/13 sensor sites match.
+- `av-cam.bin`: 132/132 encoder entries match.
+- `libmpr.so`: 9/9 entries match.
+- `appFw.so`: 101/101 C2/De-Squeeze entries match.
+- `appFw.so` SHA-256 prefix `2ea02f7ecbc5bb91…`, as named by the kit header.
+
+The 0x170-byte stored sensor record could not be found in
+`cpapp-b.bin`, `av-cam.bin`, `libmpr.so`, `appFw.so` or `DmmCfg.bin` by
+matching its changed bytes. It appears to be built at runtime, not copied from
+one of those files. That is a direct blocker for a pure static firmware patch:
+the record and likely the DMM/CP runtime tables need boot-time code, not just
+file bytes.
+
+Preliminary site counts from the kit’s generated headers (verified stock bytes
+where noted above):
 
 | Group | Count |
 | --- | ---: |
@@ -188,8 +206,15 @@ Do not begin without all of:
 
 ## Current recommendation
 
-Start with Phase 0 only. Build no firmware and install no loader until the
-static mapping is complete and a sacrificial body with recovery is available.
+Phase 0 is partly complete: the file-backed sites are verified, but the
+stored record has no file source. The next offline question is whether
+`cpapp-b.bin`/`appFw.so` code constructs that record from calibration at boot;
+if it does, a code patch may still initialize it. If it does not, a pure
+firmware patch cannot produce the full 4K state and a boot-time loader or a
+hybrid is required.
+
+Build no firmware and install no loader until the static mapping is complete
+and a sacrificial body with recovery is available.
 If Phase 0 shows the record/DMM/scaler fields are runtime-only, the project
 should either stop at a reapply-on-connect companion or proceed to a loader
 under the kit’s AGENTS.md rules — not a quick firmware patch.
