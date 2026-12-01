@@ -94,6 +94,14 @@ The installer is not code-signed, so Windows SmartScreen may warn. Uninstalling
 removes the program but keeps the app's user settings under
 `%LOCALAPPDATA%\A7C2Tools`.
 
+## Open Gate research
+
+The A7C II Open Gate field-test kit is a **temporary RAM patch**, not a
+permanent firmware feature. A separate offline research note on persistence,
+licensing and the safety gates is in
+[`research/open-gate-persistence.md`](research/open-gate-persistence.md).
+No loader or permanent firmware patch is implemented or installed.
+
 ## Maintaining translations
 
 - Chinese source strings are the keys. English values live in
