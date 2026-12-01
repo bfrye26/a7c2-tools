@@ -42,6 +42,21 @@ uniform kind of patch:
 | 5. Rear screen 3:2 (`lcdfill`) | Display tables/records | CP/appFw data | Partial |
 | DsQ menu (`dsqmenu`) | Menu tables and preview code | `appFw.so` | Strong, if enabled |
 
+Preliminary site counts from the kit’s generated headers (not yet verified
+against extracted 2.01 files):
+
+| Group | Count |
+| --- | ---: |
+| DMM sites / records / parents | 4 / 4 / 4 |
+| Sensor sites + stored record | 13 sites, 31 record bytes |
+| Output-size CP words + guards | 1 + 2 |
+| Encoder `av-cam.bin` writes + `libmpr.so` writes | 101 + 4 |
+| Rear-screen CP words + guards | 7 + 11 |
+| C2/De-Squeeze `appFw.so` code writes | about 94 |
+
+The encoder group is the strongest static-file candidate. The CP/DMM/record
+groups are the ones that may need a boot-time apply.
+
 The kit itself says the libraries write “camera memory”, and its AGENTS.md
 distinguishes the ordinary RAM-only kit from a **start-up loader**. The
 `expected_mp_*` headers explicitly label `av-cam.bin` entries as file offsets;
