@@ -1,7 +1,8 @@
 # Open Gate persistence research — Sony A7C II 2.01
 
-**Status:** offline research only. No loader, firmware image, flash write or
-camera write has been made.
+**Status:** offline research only. An offline firmware candidate has been built
+and cryptographically verified; it has **not** been installed, flashed or run on
+a camera.
 
 **Target:** 3840×2560 (4K open gate) at 24p/25p, and optionally 5760×3840
 (5.7K), persisting after a battery pull.
@@ -260,13 +261,39 @@ Phase 0 now has a viable shape:
 
 This would make the open-gate state part of the firmware image, with no startup
 loader and no flash hook. It is now a **build-and-test problem**, not a
-missing-mechanism problem. However, the code cave lives in trailing padding and
-the record derivation are both unvalidated on hardware. The first boot on a
-primary camera could fail before USB Mass Storage, so the card-update recovery
-path may not be reachable.
+missing-mechanism problem.
 
-Build no firmware and install nothing until a sacrificial body with a tested
-recovery path is available.
+### Offline candidate built (2026-12-01)
+
+A candidate was assembled locally with:
+
+- `cpapp-b.bin`: 13 sensor sites, 7 rear-screen words, and the tested 4K
+  output-size code cave;
+- `DmmCfg.bin`: four file fields;
+- `av-cam.bin`: 101 encoder writes;
+- `libmpr.so`: 4 encoder writes;
+- unchanged `appFw.so` (the base 4K path does not need the C2/De-Squeeze code).
+
+The partition images were rebuilt with the same member lengths, the TAR was
+overlaid, and the candidate was signed with this fork’s identity. Verification
+reported:
+
+- model **ILCE-7CM2**, version **2.01**;
+- outer CRC valid;
+- RSA signature valid;
+- every native encrypted block checksum valid;
+- `plaintext_byte_readback` true;
+- all three replaced partition members read back byte-identical.
+
+This is cryptographic and offline validation only. It is **not** evidence that
+the camera boots, that the code cave is executable on the real coprocessor, that
+the scaler accepts 2560, or that the stored 0x170 record is correct.
+
+The offline candidate is built, but **do not install it on a primary camera**.
+The first boot could fail before USB Mass Storage, so the card-update recovery
+path may not be reachable. The next meaningful step is a sacrificial body with
+a tested recovery path; before that, the candidate should be treated as an
+analysis artifact, not a release.
 If Phase 0 shows the record/DMM/scaler fields are runtime-only, the project
 should either stop at a reapply-on-connect companion or proceed to a loader
 under the kit’s AGENTS.md rules — not a quick firmware patch.
